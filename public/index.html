@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Study Room Booking System</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --primary: #6366f1; --primary-dark: #4f46e5; --bg: #f8fafc; --text: #1e293b; --acuity-blue: #6495bc; }
+    body { margin: 0; font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); }
+    
+    /* Navigation */
+    nav { 
+      background: white; padding: 15px 5%; display: none; 
+      justify-content: space-between; align-items: center; 
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100;
+    }
+    .nav-active { display: flex; }
+    .user-info { display: flex; align-items: center; gap: 15px; }
+
+    /* Pages */
+    .page { display: none; padding: 40px 5%; max-width: 1200px; margin: 0 auto; }
+    .page.active { display: block; }
+
+    /* Forms & Cards */
+    .auth-card { 
+      max-width: 400px; margin: 80px auto; background: white; 
+      padding: 40px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); text-align: center; 
+    }
+    input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #e2e8f0; border-radius: 10px; box-sizing: border-box; }
+    button { 
+      width: 100%; padding: 12px; background: var(--acuity-blue); color: white; 
+      border: none; border-radius: 10px; font-weight: 600; cursor: pointer; transition: 0.3s; 
+    }
+    button:hover { opacity: 0.9; transform: translateY(-2px); }
+    .secondary-btn { background: none; color: var(--acuity-blue); text-decoration: underline; cursor: pointer; border: none; margin-top: 15px; width: auto; }
+
+    .rooms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 25px; }
+    .room-card { background: white; border-radius: 20px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); transition: 0.3s; }
+    .room-card img { width: 100%; height: 200px; object-fit: cover; }
+    .room-content { padding: 20px; }
+    .price { font-size: 1.2rem; font-weight: 700; color: var(--acuity-blue); }
+
+    #booking-modal { 
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+      background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 1000;
+    }
+  </style>
+</head>
+<body>
+
+<nav id="navbar" style="padding: 20px 8%; background: white; border-bottom: 1px solid #eee;">
+  <div style="font-size: 1.5rem; font-weight: 800; color: #2c3e50;">📚 StudyBook</div>
+  <div class="user-info">
+    <button class="user-email" onclick="showAccount()" id="user-display" style="background:none; border:none; cursor:pointer; font-size:1rem; font-weight: 700; color: #6495bc;"></button>
+    <button onclick="logout()" style="width: auto; padding: 8px 18px; border-radius: 8px; background: #2c3e50;">Logout</button>
+  </div>
+</nav>
+
+<div id="page-welcome" class="page active" style="padding: 0; max-width: 100%;">
+  <div style="background-color: #6495bc; color: white; text-align: center; padding: 100px 10%; display: flex; flex-direction: column; align-items: center;">
+    <h1 style="font-family: 'DM Serif Display', serif; font-size: 3.5rem; margin-bottom: 20px; max-width: 800px; line-height: 1.1;">
+      Scheduling software to power exceptional study experiences
+    </h1>
+    <p style="font-size: 1.2rem; max-width: 600px; margin-bottom: 40px; opacity: 0.95;">
+      Book study rooms, manage your schedule, and automate the busywork, so you can focus on what matters most.
+    </p>
+    <button onclick="showPage('page-register')" style="background: white; color: #2c3e50; width: auto; padding: 16px 40px; font-size: 1.1rem; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+      Get started
+    </button>
+    <p style="margin-top: 20px; font-size: 0.9rem; opacity: 0.8;">No credit card needed</p>
+  </div>
+
+  <div style="padding: 60px 8%; background: #f9fbfd;">
+    <h2 style="font-family: 'DM Serif Display', serif; font-size: 2.5rem; margin-bottom: 40px; text-align: center; color: #2c3e50;">Our Available Spaces</h2>
+    <div id="rooms-list" class="rooms-grid"></div>
+  </div>
+</div>
+
+<div id="page-register" class="page">
+  <div class="auth-card">
+    <h2 style="font-family: 'DM Serif Display', serif; font-size: 2rem;">Create Account</h2>
+    <input id="regEmail" type="email" placeholder="Email">
+    <input id="regPassword" type="password" placeholder="Password">
+    <button onclick="register()">Register</button>
+    <button class="secondary-btn" onclick="showPage('page-login')">Already have an account? Login</button>
+  </div>
+</div>
+
+<div id="page-login" class="page">
+  <div class="auth-card">
+    <h2 style="font-family: 'DM Serif Display', serif; font-size: 2rem;">Welcome Back</h2>
+    <input id="loginEmail" type="email" placeholder="Email">
+    <input id="loginPassword" type="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <button class="secondary-btn" onclick="showPage('page-register')">Need an account? Register</button>
+  </div>
+</div>
+
+<div id="page-account" class="page">
+  <button class="secondary-btn" onclick="showPage('page-welcome')" style="margin-bottom: 20px;">← Back to Home</button>
+  <h1 style="font-family: 'DM Serif Display', serif;">My Profile</h1>
+  <div style="background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 30px;">
+    <p><strong>Email:</strong> <span id="profile-email"></span></p>
+    <p><strong>Role:</strong> <span id="profile-role"></span></p>
+  </div>
+  <h2 style="font-family: 'DM Serif Display', serif;">My Bookings History</h2>
+  <div id="my-bookings-list" class="rooms-grid"></div>
+</div>
+
+<div id="booking-modal">
+  <div class="auth-card" style="margin:0;">
+    <h3 style="font-family: 'DM Serif Display', serif; font-size: 1.5rem;">Book Room</h3>
+    <input id="book-date" type="date">
+    <div style="display:flex; gap:10px">
+      <input id="book-start" type="time" oninput="calculateTotal()">
+      <input id="book-end" type="time" oninput="calculateTotal()">
+    </div>
+    <div id="total-price" style="margin:15px 0; font-weight:700; color: #6495bc;">Total: 0 ₸</div>
+    <button onclick="confirmBooking()">Confirm Booking</button>
+    <button class="secondary-btn" onclick="closeModal()">Cancel</button>
+  </div>
+</div>
+
+<script>
+  let token = localStorage.getItem('token');
+  let userEmail = localStorage.getItem('email');
+  let currentPrice = 0;
+  let currentRoomId = '';
+
+  
+  function formatEngDate(dateStr) {
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('en-US', { 
+      weekday: 'long', 
+      year: 'numeric', 
+      month: 'long', 
+      day: 'numeric' 
+    });
+  }
+
+  window.onload = () => {
+    loadRooms(); 
+    if (token) {
+      document.getElementById('navbar').classList.add('nav-active');
+      document.getElementById('user-display').innerText = userEmail;
+    }
+  };
+
+  function showPage(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  function showMain() {
+    document.getElementById('navbar').classList.add('nav-active');
+    document.getElementById('user-display').innerText = userEmail;
+    showPage('page-welcome');
+    loadRooms();
+  }
+
+  async function register() {
+    const res = await fetch('/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: regEmail.value, password: regPassword.value })
+    });
+    if (res.ok) { alert('Success! Please login.'); showPage('page-login'); }
+    else { alert('Registration failed'); }
+  }
+
+  async function login() {
+    const res = await fetch('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: loginEmail.value, password: loginPassword.value })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      token = data.token;
+      userEmail = loginEmail.value;
+      localStorage.setItem('token', token);
+      localStorage.setItem('email', userEmail);
+      showMain();
+    } else alert(data.message);
+  }
+
+  function logout() { localStorage.clear(); location.reload(); }
+
+  async function loadRooms() {
+    const res = await fetch('/rooms');
+    const rooms = await res.json();
+    const container = document.getElementById('rooms-list');
+    container.innerHTML = rooms.map(r => `
+      <div class="room-card">
+        <img src="${r.image}">
+        <div class="room-content">
+          <div class="price">${r.pricePerHour} ₸/hr</div>
+          <h3 style="font-family: 'DM Serif Display', serif;">${r.name}</h3>
+          <p>${r.description}</p>
+          <button onclick="openBooking('${r._id}', ${r.pricePerHour})">Book Now</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function openBooking(id, price) {
+    if (!token) { alert('Please login first'); showPage('page-login'); return; }
+    currentRoomId = id;
+    currentPrice = price;
+    document.getElementById('booking-modal').style.display = 'flex';
+  }
+
+  function closeModal() { document.getElementById('booking-modal').style.display = 'none'; }
+
+  function calculateTotal() {
+    const s = document.getElementById('book-start').value;
+    const e = document.getElementById('book-end').value;
+    if (s && e) {
+      const diff = (new Date(`01/01/2000 ${e}`) - new Date(`01/01/2000 ${s}`)) / 3600000;
+      const total = diff > 0 ? diff * currentPrice : 0;
+      document.getElementById('total-price').innerText = `Total: ${total.toLocaleString()} ₸`;
+    }
+  }
+
+  async function confirmBooking() {
+    const res = await fetch('/bookings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': token },
+      body: JSON.stringify({
+        room: currentRoomId,
+        date: document.getElementById('book-date').value,
+        startTime: document.getElementById('book-start').value,
+        endTime: document.getElementById('book-end').value
+      })
+    });
+    if (res.ok) { alert('Booked! '); closeModal(); } else { alert('Error booking'); }
+  }
+
+  async function showAccount() {
+    showPage('page-account');
+    const container = document.getElementById('my-bookings-list'); 
+    document.getElementById('profile-email').innerText = userEmail;
+    document.getElementById('profile-role').innerText = localStorage.getItem('role') || 'user';
+    
+    try {
+      const res = await fetch('/bookings/my', { 
+        headers: { 'Authorization': token } 
+      });
+
+      if (!res.ok) {
+        container.innerHTML = "<p>Server error: " + res.status + "</p>";
+        return;
+      }
+
+      const myBookings = await res.json();
+      
+      if (!myBookings || myBookings.length === 0) {
+        container.innerHTML = "<p>No bookings yet.</p>";
+        return;
+      }
+
+      container.innerHTML = myBookings.map(b => `
+        <div class="room-card" style="padding: 20px; border-top: 5px solid #6495bc; background: white; text-align: left;">
+          <h3 style="margin-top:0; font-family: 'DM Serif Display', serif;">${b.room ? b.room.name : 'Study Room'}</h3>
+          <p>📅 <strong>Date:</strong> ${formatEngDate(b.date)}</p>
+          <p>⏰ <strong>Time:</strong> ${b.startTime} - ${b.endTime}</p>
+          <button onclick="cancelBooking('${b._id}')" style="background: #ef4444; padding: 8px; font-size: 0.9rem; width: auto;">
+            Cancel Booking
+          </button>
+        </div>
+      `).join('');
+    } catch (err) {
+      console.error("Fetch error:", err);
+      container.innerHTML = "<p>Connection error. Check backend.</p>";
+    }
+  }
+
+  async function cancelBooking(id) {
+    if (!confirm('Cancel this?')) return;
+    const res = await fetch(`/bookings/${id}`, { method: 'DELETE', headers: { 'Authorization': token } });
+    if (res.ok) { alert('Cancelled!'); showAccount(); }
+  }
+</script>
+</body>
+</html>
